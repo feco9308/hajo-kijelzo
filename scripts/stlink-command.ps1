@@ -1,12 +1,13 @@
 param(
     [ValidateSet('status','data','clear','white','black','pattern','invert','checkerboard','boat','on','off','stop')]
     [string]$Command = 'status',
-    [hashtable]$DemoData
+    [hashtable]$DemoData,
+    [ValidateSet('build-st','build-can')][string]$BuildDirectory='build-st'
 )
 $ErrorActionPreference = 'Stop'
 $projectDir = Split-Path $PSScriptRoot -Parent
 $cli = 'C:\Program Files\STMicroelectronics\STM32Cube\STM32CubeProgrammer\bin\STM32_Programmer_CLI.exe'
-$elf = Join-Path $projectDir 'build-st\sharp_lcd.elf'
+$elf = Join-Path $projectDir "$BuildDirectory\sharp_lcd.elf"
 $nm = Get-ChildItem (Join-Path $env:LOCALAPPDATA 'stm32cube\bundles\gnu-tools-for-stm32') -Recurse -Filter arm-none-eabi-nm.exe |
     Sort-Object FullName -Descending | Select-Object -First 1
 if (!$nm -or !(Test-Path -LiteralPath $elf)) { throw 'Build the matching firmware first.' }

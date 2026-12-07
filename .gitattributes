@@ -6,4 +6,6 @@
 *.md text eol=lf
 *.json text eol=lf
 *.ps1 text eol=crlf
+*.sh text eol=lf
+*.py text eol=lf
 .gitmodules text eol=lf

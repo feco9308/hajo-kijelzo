@@ -5,6 +5,9 @@
 #include "usb_manual.h"
 #include "debug_control.h"
 #include "boat_demo.h"
+#ifdef VEGA_CAN_APPLICATION
+#include "vega.h"
+#endif
 
 SPI_HandleTypeDef hspi1;
 TIM_HandleTypeDef htim3;
@@ -168,7 +171,20 @@ int main(void)
     test_stage = 18; /* Static sailing dashboard, demonstration values. */
     test_line = 0;
     usb_auto_running = 0;
+#ifdef VEGA_CAN_APPLICATION
+    /* No change to the LCD power-up or SPI timing. CAN is serviced in main. */
+    (void)vega_can_init(false);
+    uint32_t healthy_after=HAL_GetTick();
+    bool healthy=false;
+#endif
     for (;;) {
+#ifdef VEGA_CAN_APPLICATION
+        IWDG->KR=0xAAAAU; /* Bootloader-started watchdog, about 32 s nominal. */
+        vega_can_poll();
+        if(!healthy && HAL_GetTick()-healthy_after>=5000) {
+            vega_app_healthy(); healthy=true;
+        }
+#endif
         debug_control_poll();
         usb_diag_poll();
         usb_manual_poll();

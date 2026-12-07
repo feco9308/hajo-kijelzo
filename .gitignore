@@ -8,3 +8,7 @@
 /*.png
 /*.zip
 *.log
+/build-can/
+/.venv/
+/provisioning/
+__pycache__/

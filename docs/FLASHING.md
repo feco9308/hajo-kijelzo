@@ -1,0 +1,204 @@
+# Fordítás, telepítés és valódi CAN-tesztek
+
+## Jelenlegi állapot, 2026-12-07
+
+- Helyi projekt: `C:\Users\User\Kijelzo`.
+- Külön ág: `feat/can-bootloader`, az eredeti main érintetlen.
+- Bootloader, áthelyezett app és külön CAN-echo célprogram lefordítható.
+- Algoritmus- és fájlformátum-ellenőrzések futottak, nincs virtuális CAN.
+- ST-Link: `No debug probe detected`.
+- PCAN: PCANBasic.dll jelen van; megnyitás: `The driver is not loaded`;
+  adapterkeresés üres listát adott. Az IPEH-002021 modellt a felhasználó adta meg.
+- Transceiver: a felhasználó szerint MCP2562; fizikai bekötést még nem ellenőriztük.
+- **Sem bootloadert, sem más tesztfirmware-t nem írtunk a panelre.
+  Nincs valós CAN/LCD/áramkimaradás teszt-PASS.**
+
+Mentés: `C:\Users\User\Kijelzo-backups\before-can-bootloader-20261207.bundle`,
+`working-display-20261207.elf` és `.bin`. Ezek a korábbi működő build mentései;
+az aktuális panel teljes flashkiolvasása az ST-Link hiányában még nem történt meg.
+
+## Környezet
+
+Windows alatt a PEAK gyári eszközillesztőjét és PCAN-Basic API-t kell telepíteni:
+[PEAK driverek](https://www.peak-system.com/quick/DrvSetup),
+[PCAN-Basic](https://www.peak-system.com/PCAN-Basic.239.0.html?L=1).
+64 bites Pythonhoz 64 bites PCANBasic.dll kell. DLL önmagában nem driver.
+A PCAN-View és más CAN-kliensek az első teszt alatt legyenek bezárva.
+
+```powershell
+py -3.14 -m venv .venv
+.venv\Scripts\python.exe -m pip install -r tools\requirements.txt
+.venv\Scripts\python.exe tools\vega_flash.py --diagnose
+```
+
+[python-can PCAN dokumentáció](https://python-can.readthedocs.io/en/stable/interfaces/pcan.html).
+A csatorna alapértéke PCAN_USBBUS1, az STM32 firmware jelenleg 500000 bit/s.
+A host más bitrate-ot elutasít; módosításkor az STM32 bitidőt is át kell számolni.
+A relatív timestamp/hiányzó `uptime` figyelmeztetés nem átviteli hiba;
+a protokoll saját monotonic időt használ.
+
+## Helyi kódellenőrzés
+
+```powershell
+.venv\Scripts\python.exe tools/test_host.py
+.venv\Scripts\python.exe -m py_compile tools/vega_flash.py tools/test_host.py
+```
+
+A `tools/test_integrity.c` natív PC-s C ellenőrzés, nem bootloader- vagy
+CAN-szimulátor. GCC/Clang használatával fordítható a `common/vega_integrity.c`
+és a három `ThirdParty/tinycrypt/src/*.c` fájllal, include útvonalak:
+`common`, `ThirdParty/tinycrypt/include`. Itt a gép `C:/msys64/ucrt64/bin/gcc.exe`
+fordítójával futott; SHA-256 FIPS és HMAC RFC 4231 ismert vektorokat,
+CRC32-t, címtartományt és konfiguráció-CRC-t ellenőriz.
+Ezek a tesztek nem helyettesítik az MCU flash- és CAN-tesztjeit.
+
+## Build és verzió
+
+```powershell
+# Eredeti, működő, bootloader nélküli app; változatlan kimenet: build-st
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1
+
+# CAN-es bootloader, app és fizikai echo teszt; kimenet: build-can
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-can.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-can.ps1 -Target application -Version 0x00010001
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-can.ps1 -Target bootloader
+```
+
+A két fő cél `vega_bootloader.elf` és `sharp_lcd.elf`; frissítési image
+`build-can/sharp_lcd.bin`. **A build-st bináris nem CAN-frissítési kép**, más
+a kezdőcíme és vektortáblája. Az uploader feltöltés előtt elutasítja.
+Normál fejlesztésben növeljük a verziót; a post-update ellenőrzés a képből
+kiolvasott verziót várja. A verzió azonossága nem fizikai LCD-ellenőrzés.
+
+## 1. Valódi fizikai CAN-echo
+
+Előfeltétel: csatlakoztatott ST-Link/SWD, MCP2562 helyes tápjai, STBY LOW,
+közös GND, két lezárás, PCAN driver. Részletes bekötés: [BOOTLOADER.md](BOOTLOADER.md).
+PB8 bootbeállításait kiolvassuk, nem módosítjuk. A flash script további
+kiolvasással ellenőrzi a 128 KiB flashméretet, 0x468 device ID-t és az RDP0-t.
+
+Az echo program átmenetileg lecseréli az eredeti programot. Csak a felhasználó
+jóváhagyása és a fizikai feltételek ellenőrzése után:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/flash-can.ps1 -Target probe -ApprovedFirstInstall -CanPhysicalLayerVerified
+.venv\Scripts\python.exe tools/vega_flash.py --backend pcan --channel PCAN_USBBUS1 --probe
+```
+
+A script minden flashírás előtt teljes 128 KiB backupot és bootbeállítás-
+kiolvasást készít külön időbélyeges `Kijelzo-backups/can-*` mappába.
+Az `--probe` tíz valódi kétirányú echo egyezés után ír PASS-t.
+Ez az első teszt, nem egy szoftveres CAN-szimulátor.
+
+## 2. Első bootloader-telepítés, KÜLÖN jóváhagyással
+
+Csak sikeres fizikai echo és a build/linker/protokoll ellenőrzése után.
+Offline készítsünk ID-t és saját kulcsot az aktuális, lefordított apphoz:
+
+```powershell
+.venv\Scripts\python.exe tools/vega_flash.py --display 1 --firmware build-can/sharp_lcd.bin --provision provisioning/display-1
+```
+
+A mappa `device.json`, `config.bin`, `metadata.bin` fájlokat kap. **Privát kulcs,
+ne kerüljön GitHubra!** A könyvtár gitignore alatt van. Külön biztonsági mentés
+kell róla. Minden kijelző saját ID-t és kulcsot kap; ugyanaz az app bináris.
+A generátor létező identitásfájlokat nem ír felül.
+
+Jóváhagyott első telepítés:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/flash-can.ps1 -Target bootloader -Display 1 -ProvisionDirectory provisioning/display-1 -ApprovedFirstInstall -CanPhysicalLayerVerified
+```
+
+Ez egyszerre telepíti a bootloadert, identitást, áthelyezett appot és érvényes
+metaadatot. Nincs mass erase, Option Bytes vagy RDP írás. A művelet a bootloader
+első írása előtt is megszakadhat ellenőrzési hibával. Az első install közbeni
+áramkimaradás SWD-s helyreállítást igényelhet; a CAN-es recovery a sikeresen
+telepített bootloaderre és identitásra épül.
+
+Utána CAN scan, status, version, reset utáni appindulás és a fizikai LCD
+ellenőrzése szükséges. A megfelelő kép megjelenését a felhasználó igazolja.
+
+## 3. ST-Linkes alkalmazásfrissítés
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/flash-can.ps1 -Target application -Display 1 -ProvisionDirectory provisioning/display-1 -CanPhysicalLayerVerified
+```
+
+Csak a megfelelő, már telepített bootloader és azonos identitás mellett fut.
+Nem írja a bootloadert/configot. Metaadatot előbb érvénytelenít, új app után
+írja vissza. A régi `scripts/flash.ps1` továbbra is az eredeti önálló appot
+telepíti, **lecseréli a bootloadert**; CAN rendszerben erre csak tudatos
+visszaállításkor van szükség.
+
+ST-Link demóadat a CAN buildhez:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/send-demo.ps1 -BuildDirectory build-can -Awa -45 -Aws 18.2
+```
+
+Mindig a ténylegesen feltöltött firmware-rel egyező ELF-et válasszuk.
+
+## 4. Normál CAN-frissítés Windows/PEAK
+
+```powershell
+.venv\Scripts\python.exe tools/vega_flash.py --backend pcan --channel PCAN_USBBUS1 --scan
+.venv\Scripts\python.exe tools/vega_flash.py --backend pcan --channel PCAN_USBBUS1 --display 1 --status
+.venv\Scripts\python.exe tools/vega_flash.py --backend pcan --channel PCAN_USBBUS1 --display 1 --version
+.venv\Scripts\python.exe tools/vega_flash.py --backend pcan --channel PCAN_USBBUS1 --bitrate 500000 --display 1 --key provisioning/display-1/device.json --firmware build-can/sharp_lcd.bin
+```
+
+Folyamat: status/verzió → hitelesített ENTER → bootloader megvárása → új
+hitelesített session → START → DATA/ACK → VERIFY → FINISH → hitelesített
+REBOOT → appmód és image-verzió ellenőrzése → 5 s életjel → ismételt státusz.
+Csak ezután jelenik meg `CAN UPDATE VERIFIED`. Ez nem jelent fizikai kijelző-PASS-t.
+
+Exit code: 0 siker, 2 paraméter/fájl, 3 backend/driver, 4 timeout/nincs eszköz,
+5 protokollhiba, 6 NACK/hibás nyugta, 7 update utáni hibás állapot/verzió,
+130 felhasználói megszakítás. Részletes NACK-kódot is kiírja.
+
+## 5. Megszakított frissítés próbája
+
+Csak az előző tesztek sikere után, mentéssel:
+
+1. Indítsunk teljes CAN update-et, a DATA fázis közben Ctrl+C vagy CAN megszakítás.
+2. Állítsuk helyre a buszt; reset/tápki-be után scan/status: bootloader látszódjon,
+   az app legyen érvénytelen. A konfiguráció ID-ja maradjon ugyanaz.
+3. Teljes frissítést újraindítani, appverziót és LCD-t ellenőrizni.
+4. Külön próba reset/tápmegszakítással az erase/program/commit fázisban;
+   bootloader reachability, ECC-hibakezelés, újrafeltöltés ellenőrzése.
+5. Watchdog és három egymást követő hibás appindulás külön valós teszt.
+
+Nincs A/B rollback; félbeszakadt új kép esetén CAN-en újra kell tölteni.
+
+## Linux / Raspberry Pi
+
+Az adapter típusa nincs kódba kötve. A Linux által támogatott CAN-interfész
+külön üzembe helyezendő. Példa, meglévő `can0` esetén:
+
+```bash
+sudo ip link set can0 down
+sudo ip link set can0 type can bitrate 500000 restart-ms 100
+sudo ip link set can0 up
+ip -details -statistics link show can0
+python3 -m venv .venv
+.venv/bin/python -m pip install -r tools/requirements.txt
+.venv/bin/python tools/vega_flash.py --backend socketcan --channel can0 --scan
+.venv/bin/python tools/vega_flash.py --backend socketcan --channel can0 --bitrate 500000 --display 1 --key provisioning/display-1/device.json --firmware build-can/sharp_lcd.bin
+```
+
+A Python program nem hív `ip link`-et és nem állítja át a SocketCAN bitrate-ot.
+Linuxon a build normál CMake+Ninja+arm-none-eabi eszközökkel végezhető;
+a mellékelt PowerShell build wrapper a Windows ST bundle-t keresi.
+
+## VS Code / Codex
+
+Taskok a `.vscode/tasks.json` fájlban. Az eredeti két task megmarad.
+CAN feladatoknál a display ID, csatorna és kulcsútvonal bekérhető.
+Az első telepítés taskja kézi jóváhagyást és fizikai ellenőrzést kér;
+**Codex csak a külön felhasználói jóváhagyás után indíthatja.**
+
+CLI megfelelőik: `scripts/build-can.ps1`, `scripts/can.ps1 -Action scan|status|update`,
+és a külön, korlátozott `scripts/flash-can.ps1`. Normál CAN update sosem indít
+ST-Link telepítést. Az agent a kilépési kódot és a post-update státuszt is
+ellenőrizze; hardver elérhetetlenség esetén ne állítson sikeres hardvertesztet.

@@ -1,8 +1,14 @@
 # Hajókijelző
 
 STM32G431CBU6 alapú vitorlás műszerfal Sharp LS044Q7DH01 320×240
-monokróm Memory LCD kijelzőhöz. A fejlesztés egyetlen ága a `main`.
+monokróm Memory LCD kijelzőhöz. A működő önálló kijelzőprogram ága a `main`.
 Induláskor a szél- és navigációs műszerfal jelenik meg DEMO jelöléssel.
+
+A CAN-bootloader fejlesztése külön `feat/can-bootloader` ágon történik.
+Állapot, bekötés, fordítás és telepítés: [docs/FLASHING.md](docs/FLASHING.md),
+[docs/BOOTLOADER.md](docs/BOOTLOADER.md), [docs/CAN_PROTOCOL.md](docs/CAN_PROTOCOL.md).
+Az új célprogramok `build-can/` alatt készülnek. Valós CAN-hardverteszt és
+első bootloader-telepítés még nem történt; ehhez külön jóváhagyás szükséges.
 
 ## Helye a gépen
 
@@ -65,7 +71,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/flash.ps1
 ```
 
 VS Code-ban a Ctrl+Shift+B ugyanezt a buildet indítja. A kész képfájl
-mindig a `build-st` mappába kerül. Az ST-LINK parancsscript a hozzá tartozó
+ennél az önálló buildnél a `build-st` mappába kerül. Az ST-LINK parancsscript a hozzá tartozó
 ELF szimbólumtáblájából olvassa a RAM-címeket, ezért a helyi build és a
 feltöltött firmware verziójának egyeznie kell.
 
@@ -121,4 +127,5 @@ elutasítást és két párhuzamos küldést is ellenőriz. HAL_OK az STM32 olda
 végrehajtás eredménye, a kijelző külön visszaigazolást nem ad.
 
 A korábbi kísérletek feljegyzései a `docs/archive` mappában találhatók.
-A projektnek egy CMake firmware célja és egy aktív `main` ága van.
+A stabil önálló firmware a `main` ágon marad. A CAN fejlesztőág külön
+bootloader/app/probe célokat ad hozzá, a meglévő LCD forrásainak áthelyezése nélkül.
