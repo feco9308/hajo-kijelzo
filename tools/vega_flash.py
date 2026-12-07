@@ -239,14 +239,18 @@ def update(link, args):
             raise FlashError('Wrong DATA acknowledgement', 6)
         if offset % 4096 == 0:
             print(f'Write {offset}/{len(image)} bytes', flush=True)
+    print('Verifying image...', flush=True)
     link.exchange(VERIFY)
+    print('Committing image...', flush=True)
     link.exchange(FINISH)
+    print('Rebooting device...', flush=True)
     link.authenticate(REBOOT, key)
     status = link.wait_mode('application', 15)
     new_version = int.from_bytes(link.exchange(VERSION), 'little')
     if new_version != expected_version:
         raise FlashError(f'Post-update version mismatch: 0x{new_version:08x}', 7)
     # Wait for the application's boot-health acknowledgement, then recheck.
+    print('Waiting for application health...', flush=True)
     time.sleep(5.2)
     status = link.status()
     if status['mode'] != 'application' or status['failed_boots']:

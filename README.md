@@ -10,6 +10,10 @@ A CAN-bootloader fejlesztése külön `feat/can-bootloader` ágon történik.
 Az új célprogramok `build-can/` alatt készülnek. Valós CAN-hardverteszt és
 első bootloader-telepítés még nem történt; ehhez külön jóváhagyás szükséges.
 
+A grafikus CAN-feltöltő a **Vega CAN feltolto.cmd** fájlra dupla kattintva
+vagy az **Open CAN Flasher GUI** VS Code-taskkal indul. Használat:
+[grafikus feltöltő](docs/FLASHING.md#grafikus-feltöltő).
+
 ## Helye a gépen
 
 A projekt mappája `C:\Users\User\Kijelzo`. VS Code-ban ezt a mappát kell

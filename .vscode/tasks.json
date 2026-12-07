@@ -1,4 +1,4 @@
-﻿{
+{
   "version": "2.0.0",
   "tasks": [
     {
@@ -189,6 +189,19 @@
       "problemMatcher": [
         "$gcc"
       ]
+    },
+    {
+      "label": "Open CAN Flasher GUI",
+      "type": "process",
+      "command": "powershell",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "${workspaceFolder}/scripts/open-flasher.ps1"
+      ],
+      "problemMatcher": []
     }
   ],
   "inputs": [

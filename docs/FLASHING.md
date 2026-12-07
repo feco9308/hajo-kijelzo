@@ -52,7 +52,33 @@ fordítójával futott; SHA-256 FIPS és HMAC RFC 4231 ismert vektorokat,
 CRC32-t, címtartományt és konfiguráció-CRC-t ellenőriz.
 Ezek a tesztek nem helyettesítik az MCU flash- és CAN-tesztjeit.
 
-## Build és verzió
+## Grafikus feltöltő
+
+Windows alatt dupla kattintás a projekt gyökerében lévő **Vega CAN feltolto.cmd**
+fájlra, vagy:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/open-flasher.ps1
+```
+
+VS Code task: **Open CAN Flasher GUI**. Közvetlenül:
+`.venv/Scripts/python.exe tools/vega_flash_gui.py`.
+Linuxon `.venv/bin/python tools/vega_flash_gui.py`; a rendszer Tkinter
+csomagja is szükséges (Debian/Raspberry Pi OS: `python3-tk`).
+
+Az Adapterkeresés a valódi PCAN csatornákat listázza; a Kijelzőkeresés a
+buszon lévő Vega eszközöket. A táblázatban kiválasztott kijelző ID-ja kerül
+a célmezőbe. Firmware: `build-can/sharp_lcd.bin`; kulcs: az adott készülék
+privát `device.json` fájlja. A Feltöltés a meglévő CLI teljes, hitelesített
+frissítési folyamatát indítja. A firmware-t előtte külön le kell fordítani.
+Az ablak nem telepít bootloadert és nem ír Option Bytes-ot.
+
+A folyamatjelző csak sikeres reboot/verzió/életjel ellenőrzés után lesz 100%.
+A háttérfolyamat közben az ablak kezelhető, a megszakítás után teljes update
+újrakezdése lehet szükséges. A napló külön fájlba menthető; kulcsértéket nem
+naplóz. SocketCAN esetén az interfész előzetes beállítása továbbra is külső lépés.
+
+## Fordítási parancsok
 
 ```powershell
 # Eredeti, működő, bootloader nélküli app; változatlan kimenet: build-st
