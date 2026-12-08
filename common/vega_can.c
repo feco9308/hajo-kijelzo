@@ -39,6 +39,9 @@ static uint8_t last_data[4];
 static uint16_t next_sequence;
 #endif
 static uint32_t last_error;
+#ifdef VEGA_CAN_DIAGNOSTIC
+volatile uint32_t vega_probe_psr,vega_probe_ecr;
+#endif
 
 static void send_frame(uint8_t command,uint16_t seq,const uint8_t data[4])
 {
@@ -233,6 +236,24 @@ bool vega_can_init(bool bootloader)
 void vega_can_poll(void)
 {
     if(!ready) return;
+#ifdef VEGA_CAN_DIAGNOSTIC
+    /* Standalone physical test heartbeat, never part of production firmware.
+     * ID 0x681, 01 21 counterLE16 43 41 4E 21 (ASCII CAN!). */
+    static uint32_t heartbeat_tick;
+    static uint16_t heartbeat_count;
+    if(HAL_GetTick()-heartbeat_tick>=1000U) {
+        const uint8_t signature[4]={'C','A','N','!'};
+        heartbeat_tick=HAL_GetTick();
+        vega_probe_ecr=can.Instance->ECR;
+        vega_probe_psr=can.Instance->PSR;
+        /* Permit cable/adapter corrections without reflashing the diagnostic
+         * target. Recovery is rate limited to one attempt per second. */
+        if(vega_probe_psr&FDCAN_PSR_BO) {
+            if(HAL_FDCAN_Stop(&can)!=HAL_OK || HAL_FDCAN_Start(&can)!=HAL_OK) return;
+        }
+        send_frame(0x21U,heartbeat_count++,signature);
+    }
+#endif
     if(HAL_GetTick()-last_activity>30000) {
         unlocked=false; active=false; verified=false; finished=false; assembling=0;
     }

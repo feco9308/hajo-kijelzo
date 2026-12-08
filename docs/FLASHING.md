@@ -10,6 +10,16 @@ USB-konzol a CAN buildből eltávolítva. TJA1051 modul logikai szintillesztése
 új bekötése és valódi echo teszt még hátravan. A lenti december 7-i hibák
 korábbi környezetellenőrzések eredményei.
 
+Későbbi első fizikai próba: a felhasználó kérésére a CAN probe ST-Linkkel
+felkerült és a programozó sikeresen visszaellenőrizte. Mentés:
+`C:/Users/User/Kijelzo-backups/can-20261208-111627/flash.bin`.
+PA12→CTX, CRX→PA11 közvetlenül, szintillesztő nélkül (nem garantált TXD HIGH).
+A probe inicializálása sikeres és a küldésszámláló nő, de a PCAN nem vett
+keretet, az echo bus-off hibába futott. PCAN+MCU reset után hat másodperc alatt
+szintén nulla keret, PCAN státusz 0. **CAN hardverteszt nem sikerült.**
+A bootloader továbbra sincs telepítve; OPTR változatlan FFEFF8AA.
+A probe alatt az LCD DISP LOW, tehát az üres kijelző normális.
+
 ## Jelenlegi állapot, 2026-12-07
 
 - Helyi projekt: `C:\Users\User\Kijelzo`.

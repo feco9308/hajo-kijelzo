@@ -141,3 +141,10 @@ hajóhálózatra csak külön terhelési teszt után köthető.
 ID 1, kérés `0x601`, válasz `0x681`, opcode `0x20`, sequence 0, négy
 tetszőleges payload bájt visszhangja. Nem kezel frissítést és nem ír flash-t.
 A host `--probe` tíz véletlen echo kört ellenőriz valódi adapteren.
+
+A probe automatikusan másodpercenként küld egy saját tesztkeretet is:
+standard ID `0x681`, DLC 8, `01 21 countLO countHI 43 41 4E 21`.
+Az utolsó négy bájt ASCII `CAN!`, a 16 bites számláló minden kísérletnél nő.
+Ez saját diagnosztikai keret, nem NMEA2000 üzenet. Bus-off esetén a probe
+másodpercenként megpróbálja újraindítani a CAN-t. Ez csak a probe célban van,
+az app és a bootloader nem küld ilyen periodikus tesztforgalmat.
