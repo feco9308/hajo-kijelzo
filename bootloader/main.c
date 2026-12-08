@@ -22,10 +22,10 @@ static void jump(void)
     SysTick->CTRL=0; SysTick->LOAD=0; SysTick->VAL=0;
     for(unsigned i=0;i<8;i++) {NVIC->ICER[i]=0xFFFFFFFFU; NVIC->ICPR[i]=0xFFFFFFFFU;}
     SCB->ICSR=SCB_ICSR_PENDSTCLR_Msk|SCB_ICSR_PENDSVCLR_Msk;
-    /* Keep MCP2562 TXD recessive throughout peripheral reset and LCD startup. */
-    HAL_GPIO_WritePin(GPIOB,GPIO_PIN_9,GPIO_PIN_SET);
-    GPIO_InitTypeDef tx={0}; tx.Pin=GPIO_PIN_9; tx.Mode=GPIO_MODE_OUTPUT_PP;
-    HAL_GPIO_Init(GPIOB,&tx);
+    /* Keep CAN transceiver TXD recessive throughout peripheral reset and LCD startup. */
+    HAL_GPIO_WritePin(GPIOA,GPIO_PIN_12,GPIO_PIN_SET);
+    GPIO_InitTypeDef tx={0}; tx.Pin=GPIO_PIN_12; tx.Mode=GPIO_MODE_OUTPUT_PP;
+    HAL_GPIO_Init(GPIOA,&tx);
     __HAL_RCC_FDCAN_FORCE_RESET(); __HAL_RCC_FDCAN_RELEASE_RESET();
     __HAL_RCC_RNG_FORCE_RESET(); __HAL_RCC_RNG_RELEASE_RESET();
     SCB->VTOR=VEGA_APP_BASE; __DSB(); __ISB();

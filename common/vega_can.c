@@ -189,14 +189,14 @@ bool vega_can_init(bool bootloader)
     if(!vega_config_valid(config)) {last_error=V_NOT_PROVISIONED; return false;}
     node=(uint8_t)config->id;
 #endif
-    __HAL_RCC_GPIOB_CLK_ENABLE();
+    __HAL_RCC_GPIOA_CLK_ENABLE();
     /* Hold TX recessive while clock/RNG/FDCAN are still starting. Routing an
      * unclocked AF output to TXD could otherwise disturb the entire bus. */
-    GPIO_InitTypeDef g={0}; g.Pin=GPIO_PIN_9; g.Mode=GPIO_MODE_OUTPUT_PP;
-    HAL_GPIO_WritePin(GPIOB,GPIO_PIN_9,GPIO_PIN_SET); HAL_GPIO_Init(GPIOB,&g);
-    g.Pin=GPIO_PIN_8; g.Mode=GPIO_MODE_AF_PP;
+    GPIO_InitTypeDef g={0}; g.Pin=GPIO_PIN_12; g.Mode=GPIO_MODE_OUTPUT_PP;
+    HAL_GPIO_WritePin(GPIOA,GPIO_PIN_12,GPIO_PIN_SET); HAL_GPIO_Init(GPIOA,&g);
+    g.Pin=GPIO_PIN_11; g.Mode=GPIO_MODE_AF_PP;
     g.Pull=GPIO_NOPULL; g.Speed=GPIO_SPEED_FREQ_HIGH; g.Alternate=GPIO_AF9_FDCAN1;
-    HAL_GPIO_Init(GPIOB,&g);
+    HAL_GPIO_Init(GPIOA,&g);
     RCC_OscInitTypeDef o={0}; o.OscillatorType=RCC_OSCILLATORTYPE_HSI48; o.HSI48State=RCC_HSI48_ON;
     if(HAL_RCC_OscConfig(&o)!=HAL_OK) return false;
     RCC_PeriphCLKInitTypeDef p={0}; p.PeriphClockSelection=RCC_PERIPHCLK_FDCAN|RCC_PERIPHCLK_RNG;
@@ -224,7 +224,7 @@ bool vega_can_init(bool bootloader)
     if(HAL_FDCAN_ConfigFilter(&can,&f)!=HAL_OK ||
        HAL_FDCAN_ConfigGlobalFilter(&can,FDCAN_REJECT,FDCAN_REJECT,FDCAN_REJECT_REMOTE,FDCAN_REJECT_REMOTE)!=HAL_OK ||
        HAL_FDCAN_Start(&can)!=HAL_OK) return false;
-    g.Pin=GPIO_PIN_9; HAL_GPIO_Init(GPIOB,&g);
+    g.Pin=GPIO_PIN_12; HAL_GPIO_Init(GPIOA,&g);
     ready=true; last_activity=HAL_GetTick();
     hold=bootloader && (vega_retained.enter || vega_retained.failures>=3);
     vega_retained.enter=0; vega_retain_save();

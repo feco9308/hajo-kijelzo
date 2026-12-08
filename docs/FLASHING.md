@@ -1,5 +1,15 @@
 # Fordítás, telepítés és valódi CAN-tesztek
 
+## Frissítés, 2026-12-08
+
+ST-Link és PCAN-USB már elérhető. MCU: device ID 0x468, flash 128 KiB,
+OPTR FFEFF8AA, RDP0. Teljes panelmentés:
+`C:/Users/User/Kijelzo-backups/before-can-hardware-20261208/flash.bin`.
+Option Bytes módosítás és flashírás nem történt. CAN PA11/PA12-re áthelyezve,
+USB-konzol a CAN buildből eltávolítva. TJA1051 modul logikai szintillesztése,
+új bekötése és valódi echo teszt még hátravan. A lenti december 7-i hibák
+korábbi környezetellenőrzések eredményei.
+
 ## Jelenlegi állapot, 2026-12-07
 
 - Helyi projekt: `C:\Users\User\Kijelzo`.
@@ -9,7 +19,8 @@
 - ST-Link: `No debug probe detected`.
 - PCAN: PCANBasic.dll jelen van; megnyitás: `The driver is not loaded`;
   adapterkeresés üres listát adott. Az IPEH-002021 modellt a felhasználó adta meg.
-- Transceiver: a felhasználó szerint MCP2562; fizikai bekötést még nem ellenőriztük.
+- Transceiver: később TJA1051-re pontosítva; a PA11/PA12-re áthelyezett CAN
+  bekötése és szintillesztése még ellenőrizendő. USB-konzol csak a régi buildben.
 - **Sem bootloadert, sem más tesztfirmware-t nem írtunk a panelre.
   Nincs valós CAN/LCD/áramkimaradás teszt-PASS.**
 
@@ -98,9 +109,10 @@ kiolvasott verziót várja. A verzió azonossága nem fizikai LCD-ellenőrzés.
 
 ## 1. Valódi fizikai CAN-echo
 
-Előfeltétel: csatlakoztatott ST-Link/SWD, MCP2562 helyes tápjai, STBY LOW,
+Előfeltétel: csatlakoztatott ST-Link/SWD, TJA1051 helyes tápja, S LOW, szintillesztés,
 közös GND, két lezárás, PCAN driver. Részletes bekötés: [BOOTLOADER.md](BOOTLOADER.md).
-PB8 bootbeállításait kiolvassuk, nem módosítjuk. A flash script további
+CAN PA11/PA12-n, PB8 nincs bekötve CAN-re; MCU USB-adatkábel kihúzva.
+Bootbeállításokat kiolvassuk, nem módosítjuk. A flash script további
 kiolvasással ellenőrzi a 128 KiB flashméretet, 0x468 device ID-t és az RDP0-t.
 
 Az echo program átmenetileg lecseréli az eredeti programot. Csak a felhasználó

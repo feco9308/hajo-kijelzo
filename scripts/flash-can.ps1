@@ -55,9 +55,7 @@ $size=[BitConverter]::ToUInt16([IO.File]::ReadAllBytes("$backup/flash-size.bin")
 $id=[BitConverter]::ToUInt32([IO.File]::ReadAllBytes("$backup/device-id.bin"),0) -band 0xFFF
 if($size -ne 128 -or $id -ne 0x468) {throw 'Expected STM32G431/G441 device ID 0x468 and 128 KiB flash'}
 $optr=[BitConverter]::ToUInt32([IO.File]::ReadAllBytes("$backup/optr.bin"),0)
-if(($optr -band 0x04000000) -ne 0 -or ($optr -band 0x08000000) -eq 0) {
-    throw 'PB8 boot configuration not compatible: require nSWBOOT0=0, nBOOT0=1. No Option Bytes were changed.'
-}
+# CAN uses PA11/PA12, not PB8/BOOT0. Preserve all boot option bits.
 if(($optr -band 0xFF) -ne 0xAA) {throw 'This workflow requires RDP level 0; no protection changes are automated'}
 if($Target -eq 'application') {
     # Refuse a legacy / different bootloader installation before application erase.

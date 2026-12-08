@@ -62,27 +62,34 @@ viselkedést a valódi megszakításos tesztben külön ellenőrizni kell.
 
 ## CAN és kapcsolódó hardver
 
-PB8 AF9 = FDCAN1_RX, PB9 AF9 = FDCAN1_TX. PA11/PA12 USB marad.
-**PB8 BOOT0 is**: kiolvasáskor `nSWBOOT0=0, nBOOT0=1` szükséges a tervezett
-bekötéshez. A script eltérésnél leáll; beállítást nem ír. Más Option Bytes
-állapot esetén közösen döntünk a továbblépésről. Ne húzzuk erővel GND-re a
-transceiver RXD kimenetét BOOT0 megoldásként.
+PA11 AF9 = FDCAN1_RX, PA12 AF9 = FDCAN1_TX. PB8/PB9 nincs CAN-re használva.
+Az Option Bytes változatlan marad; PB8/BOOT0 ne legyen a transceiverre kötve.
+A CAN build nem linkeli és nem inicializálja az USB-konzolt. ST-Linkes
+vezérlés megmarad. A régi build-st változat továbbra is USB-s.
+**Az MCU USB-adatkábelét húzzuk ki CAN használatkor**, mert a D-/D+ ugyanazon
+PA11/PA12 vezetékeken van. Táp külön 5 V-ról vagy adatvezeték nélküli kábellel.
 
-MCP2562 (a chip lábszámai, nem tetszőleges modul csatlakozósorrendje):
+TJA1051 modul, feliratok: VCC/GND/CTX/CRX/CANH/CANL/S/NC.
+NC és külön VIO hiánya a TJA1051T változatra utal; pontos IC-verzió még
+nem igazolt. A VIO nélküli változat 5 V-os logikai tartományú: TXD VIH
+minimum 0,7×VCC, ezért 3,3 V közvetlenül nem garantált. Megfelelő gyors,
+irányhelyes 3,3↔5 V szintillesztő vagy VIO-s transceiver szükséges.
+Ne használjunk ellenőrzés nélkül általános kétirányú I2C-szintillesztőt CAN
+TXD/RXD jelekhez. A szoftver nem oldja meg a feszültségszinteket.
 
-| Láb | Jel | Bekötés |
-|---:|---|---|
-| 1 | TXD | STM32 PB9 |
-| 2 | VSS | Közös GND |
-| 3 | VDD | 5 V |
-| 4 | RXD | STM32 PB8, bootbeállítás ellenőrzése után |
-| 5 | VIO | STM32 3,3 V |
-| 6 | CANL | PCAN CANL |
-| 7 | CANH | PCAN CANH |
-| 8 | STBY | GND, normál mód |
+| Modul jel | Bekötés |
+|---|---|
+| CTX | PA12 → 3,3→5 V illesztés → CTX |
+| CRX | CRX → 5→3,3 V illesztés → PA11 |
+| GND | Közös GND |
+| VCC | 5 V |
+| CANL | PCAN CANL |
+| CANH | PCAN CANH |
+| S | GND, normál mód |
+| NC | Bekötetlen |
 
-VDD és VIO mellé külön 100 nF kerámia kondenzátor, közel a chiphez.
-TXD-re 10 kΩ felhúzás VIO-ra ajánlott reset idejére. CANH–CANL között
+VCC mellé 100 nF kerámia kondenzátor, közel a chiphez.
+A szintillesztő TXD kimenete resetkor is recesszív HIGH legyen. CANH–CANL között
 120 Ω a busz mindkét fizikai végén; kikapcsolt buszon kb. 60 Ω mérhető.
 Modulon meglévő lezárást számoljuk bele. Rövid, sodrott érpár, közös jel-GND.
 PCAN-USB IPEH-002021 klasszikus, nem galvanikusan leválasztott adapter.
@@ -103,8 +110,9 @@ Nincs CAN-es bootloader-önfrissítés. Nincs automatikus RDP-váltás.
 
 ## Elsődleges referenciák
 
-- [ST DS12589 STM32G431 adatlap](https://www.st.com/resource/en/datasheet/stm32g431cb.pdf): memória, RNG, PB8/PB9 AF9.
+- [ST DS12589 STM32G431 adatlap](https://www.st.com/resource/en/datasheet/stm32g431cb.pdf): memória, RNG, PA11/PA12 AF9.
 - [ST RM0440](https://www.st.com/resource/en/reference_manual/rm0440-stm32g4-series-advanced-armbased-32bit-mcus-stmicroelectronics.pdf): category 2 flash, ECC, WRP, FDCAN.
 - [ST AN5094](https://www.st.com/resource/en/application_note/dm00442720-migrating-between-stm32f334303-lines-and-stm32g474xxg431xx-microcontrollers-stmicroelectronics.pdf): BOOT0/nSWBOOT0 táblázat.
 - [Microchip MCP2561/2 adatlap](https://www.microchip.com/content/dam/mchp/documents/OTH/ProductDocuments/DataSheets/20005167C.pdf): VIO, STBY, lábsorrend.
+- [NXP TJA1051 adatlap](https://www.nxp.com/docs/en/data-sheet/TJA1051.pdf): VCC, S, NC/VIO és logikai küszöbök.
 - [PEAK PCAN-USB](https://www.peak-system.com/products/hardware/external-pc-interfaces/pcan-usb/?L=1).
