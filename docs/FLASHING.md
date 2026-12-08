@@ -20,6 +20,15 @@ szintén nulla keret, PCAN státusz 0. **CAN hardverteszt nem sikerült.**
 A bootloader továbbra sincs telepítve; OPTR változatlan FFEFF8AA.
 A probe alatt az LCD DISP LOW, tehát az üres kijelző normális.
 
+A bekötés ellenőrzése után megismételt valós teszt sikeres (2026-12-08):
+PCAN_USBBUS1, 500000 bit/s, hat másodperc alatt hat `0x681` heartbeat,
+számlálók 0x003A..0x003F, PCAN státusz 0. Az uploader `--probe` parancsa:
+**REAL CAN ECHO PASS: 10/10 PCAN/STM32 round trips**. Az MCU probe_ready=1.
+Ez az első fizikai CAN-teszt PASS; bootloader/appindítás/firmware-update és
+megszakításos teszt még nincs. Az ID=1 privát konfiguráció és a jelenlegi
+CAN apphoz tartozó metaadat helyben előkészítve, gitignore alatt.
+Első bootloader-telepítés külön felhasználói jóváhagyásra vár.
+
 ## Jelenlegi állapot, 2026-12-07
 
 - Helyi projekt: `C:\Users\User\Kijelzo`.
