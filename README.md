@@ -9,7 +9,8 @@ A CAN-bootloader fejlesztése külön `feat/can-bootloader` ágon történik.
 [docs/BOOTLOADER.md](docs/BOOTLOADER.md), [docs/CAN_PROTOCOL.md](docs/CAN_PROTOCOL.md).
 Az új célprogramok `build-can/` alatt készülnek. Valós CAN-kommunikáció,
 jóváhagyott bootloader-telepítés, CAN-es appfrissítés és megszakított átvitel
-utáni helyreállítás sikeresen tesztelve. CAN: PA11/RX és PA12/TX, USB-konzol
+utáni helyreállítás sikeresen tesztelve, kézi tápelvétellel is a DATA fázisban.
+CAN: PA11/RX és PA12/TX, USB-konzol
 ebben a buildben kikapcsolva, ST-Link megmarad. Új panel első bootloader-
 telepítéséhez továbbra is külön jóváhagyás szükséges.
 

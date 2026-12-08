@@ -22,11 +22,35 @@ is kijelzi. Javított bootloader ST-Linkkel, app utána CAN-en is telepítve.
 Resetek alatt a kétcsomópontos buszon átmeneti PCAN heavy/warning üzenetek
 is megjelentek; a végső firmware-ellenőrzések sikeresek. Ez nem igazol teljes
 villamos vagy hosszú távú minősítést. A TJA1051 közvetlen 3,3 V-os TXD
-illesztése továbbra sem gyárilag garantált. Tényleges tápkimaradás flashírás
-közben és watchdog-hibabefecskendezés nincs tesztelve.
+illesztése továbbra sem gyárilag garantált. Watchdog-hibabefecskendezés nincs
+tesztelve. A későbbi kézi tápkimaradásos próba eredménye alább olvasható.
 
 OPTR végső visszaolvasás: FFEFF8AA, változatlan. Az eredeti működő firmware
 mentése és a készülék privát kulcsmentése a lent felsorolt helyeken megvan.
+
+### Kézi tápkimaradás CAN-adatátvitel közben — PASS
+
+2026-12-08, felhasználó által végrehajtott fizikai táp ki/be, kb. 5 s szünettel.
+Előtte teljes flashmentés:
+`C:/Users/User/Kijelzo-backups/before-powercut-test-20261208/flash.bin`.
+Hitelesített START után folyamatos DATA-küldés indult 4 ms frame-közzel,
+VERIFY/FINISH nélkül. A tápelvétel a DATA fázisban, a 8192 bájtos naplójel
+után történt; az átvitel megszakadt. Az időpont nem volt egy konkrét flash
+doubleword-programozási impulzushoz szinkronizálva.
+
+Visszakapcsolás után a tényleges CAN-válasz: display=1, mode=bootloader,
+provisioned=1, app_valid=0, failed_boots=0, image_size=0, last_error=0.
+A hibás alkalmazás nem indult, a készülék CAN-en helyreállítható maradt.
+Teljes újrafeltöltés kizárólag CAN-en: CRC/HMAC/commit/reset/verzió/életjel
+ellenőrzés sikeres, application, app_valid=1, version=0x00010001,
+image_size=21932, failed_boots=0, last_error=0.
+
+Ezután a teljes flash kiolvasása és összehasonlítása igazolta: az első
+32 KiB bootloader és az utolsó 2 KiB identitásoldal változatlan; az alkalmazás
+bájtra egyezik a builddel. OPTR továbbra is FFEFF8AA. A felhasználó megerősítette,
+hogy a hajós műszerfal újra rendesen működik.
+Ez egy valódi tápkimaradásos eset sikeres tesztje; az erase/commit minden
+lehetséges időpontjának és a villamos határhelyzeteknek a minősítését nem jelenti.
 
 ## Frissítés, 2026-12-08
 
