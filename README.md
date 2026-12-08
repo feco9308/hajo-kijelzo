@@ -7,8 +7,11 @@ Induláskor a szél- és navigációs műszerfal jelenik meg DEMO jelöléssel.
 A CAN-bootloader fejlesztése külön `feat/can-bootloader` ágon történik.
 Állapot, bekötés, fordítás és telepítés: [docs/FLASHING.md](docs/FLASHING.md),
 [docs/BOOTLOADER.md](docs/BOOTLOADER.md), [docs/CAN_PROTOCOL.md](docs/CAN_PROTOCOL.md).
-Az új célprogramok `build-can/` alatt készülnek. Valós CAN-hardverteszt és
-első bootloader-telepítés még nem történt; ehhez külön jóváhagyás szükséges.
+Az új célprogramok `build-can/` alatt készülnek. Valós CAN-kommunikáció,
+jóváhagyott bootloader-telepítés, CAN-es appfrissítés és megszakított átvitel
+utáni helyreállítás sikeresen tesztelve. CAN: PA11/RX és PA12/TX, USB-konzol
+ebben a buildben kikapcsolva, ST-Link megmarad. Új panel első bootloader-
+telepítéséhez továbbra is külön jóváhagyás szükséges.
 
 A grafikus CAN-feltöltő a **Vega CAN feltolto.cmd** fájlra dupla kattintva
 vagy az **Open CAN Flasher GUI** VS Code-taskkal indul. Használat:

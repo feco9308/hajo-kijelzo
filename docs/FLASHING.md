@@ -1,5 +1,33 @@
 # Fordítás, telepítés és valódi CAN-tesztek
 
+## Igazolt aktuális állapot — 2026-12-08
+
+Telepítve: PA11/RX, PA12/TX, ID 1, alkalmazás `0x00010001`, 21932 bájt.
+Bootloader és app ST-Linkes ellenőrzése sikeres; a felhasználó a műszerfal
+megjelenését az első telepítés után megerősítette. Teljes CAN-frissítés és a
+reset/verzió/5 s életjel visszaellenőrzése valódi PCAN-USB-n sikeres.
+
+Megszakításos próba: hitelesített START után 1024 bájt elküldése, VERIFY és
+FINISH nélkül adapterkapcsolat lezárása, majd STM32 reset ST-Linkkel.
+Eredmény: bootloader elérhető, ID=1 megmaradt, app_valid=0. Teljes CAN update
+után ismét application, app_valid=1, failed_boots=0, last_error=0, verzió
+0x00010001. A próba valódi hardveren történt, nem szimulátorral.
+
+A teszt feltárt és javított egy üresjárati hibát: az időzítő ismételten
+eldobta a többrészes vezérlőkérést 30 s csend után. Most minden elfogadott
+kontrollfragment frissíti az időbélyeget. Valós regresszió: 31 s csend után
+hitelesített ENTER sikeres. A host a nem nulladik fragmenthez tartozó NACK-et
+is kijelzi. Javított bootloader ST-Linkkel, app utána CAN-en is telepítve.
+
+Resetek alatt a kétcsomópontos buszon átmeneti PCAN heavy/warning üzenetek
+is megjelentek; a végső firmware-ellenőrzések sikeresek. Ez nem igazol teljes
+villamos vagy hosszú távú minősítést. A TJA1051 közvetlen 3,3 V-os TXD
+illesztése továbbra sem gyárilag garantált. Tényleges tápkimaradás flashírás
+közben és watchdog-hibabefecskendezés nincs tesztelve.
+
+OPTR végső visszaolvasás: FFEFF8AA, változatlan. Az eredeti működő firmware
+mentése és a készülék privát kulcsmentése a lent felsorolt helyeken megvan.
+
 ## Frissítés, 2026-12-08
 
 ST-Link és PCAN-USB már elérhető. MCU: device ID 0x468, flash 128 KiB,
@@ -39,7 +67,7 @@ ST-Link mailbox olvasható; OPTR továbbra is FFEFF8AA, Option Bytes nem változ
 A fizikai LCD-képre még felhasználói visszaigazolás kell. A teljes CAN update
 és megszakításos helyreállítási teszt még hátravan.
 
-## Jelenlegi állapot, 2026-12-07
+## Kezdeti környezetellenőrzés, 2026-12-07
 
 - Helyi projekt: `C:\Users\User\Kijelzo`.
 - Külön ág: `feat/can-bootloader`, az eredeti main érintetlen.
@@ -135,6 +163,8 @@ A két fő cél `vega_bootloader.elf` és `sharp_lcd.elf`; frissítési image
 a kezdőcíme és vektortáblája. Az uploader feltöltés előtt elutasítja.
 Normál fejlesztésben növeljük a verziót; a post-update ellenőrzés a képből
 kiolvasott verziót várja. A verzió azonossága nem fizikai LCD-ellenőrzés.
+Ha `-Version` nincs megadva, a buildscript megőrzi a CMake-ben legutóbb
+kiválasztott verziót; friss konfigurálásnál az alapérték 0x00010000.
 
 ## 1. Valódi fizikai CAN-echo
 

@@ -1,6 +1,8 @@
 # STM32G431CBU6 CAN bootloader
 
-Fejlesztőág: `feat/can-bootloader`. **Hardveres elfogadási teszt még nincs.**
+Fejlesztőág: `feat/can-bootloader`. Valós CAN/boot/app/update és megszakított
+átvitel utáni resetes helyreállítás tesztelve; eredmények: [FLASHING.md](FLASHING.md).
+Fizikai tápkimaradás és watchdog-hibabefecskendezés még nincs tesztelve.
 A működő, közvetlenül a flash elejéről induló LCD-program továbbra is az
 eredeti `scripts/build.ps1` paranccsal készül. A Sharp driver időzítése és
 bekötése változatlan. Az új változatot külön `build-can` könyvtárba fordítjuk.

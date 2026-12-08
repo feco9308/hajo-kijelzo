@@ -1,6 +1,7 @@
 # Vega CAN protokoll, 1. változat
 
-Állapot: fejlesztői implementáció; valós hardveren még nem teszteltük.
+Állapot: fejlesztői implementáció, valódi PCAN-USB/STM32 hardveren kipróbált
+frissítéssel és megszakított átvitel utáni helyreállítással. Részletek: FLASHING.md.
 Classic CAN, 11 bites azonosítók, 500000 bit/s, kizárólag 8 adatbájtos DATA
 frame-ek. A firmware bitideje HSI16/PCLK1-ről: prescaler 2, TSEG1 13,
 TSEG2 2, SJW 2, mintavétel 87,5%. CAN FD és RTR nincs.

@@ -146,7 +146,9 @@ class Link:
                     node, op, frag, data = self.receive(deadline)
                     if node != self.display:
                         continue
-                    if op == NACK and frag == (seq if command == DATA else 0):
+                    # A fragmented control request may be rejected at any
+                    # fragment, not only fragment zero. Surface that NACK.
+                    if op == NACK and (command != DATA or frag == seq):
                         error = int.from_bytes(data, 'little')
                         raise FlashError(f'NACK {error}: {ERRORS.get(error, "unknown")}', 6)
                     if command in (DISCOVERY, STATUS, VERSION, CHALLENGE, 0x20):

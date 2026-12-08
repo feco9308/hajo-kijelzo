@@ -148,6 +148,9 @@ static void packet(uint8_t cmd,uint16_t seq,const uint8_t data[4])
             assembling=0; result(false,V_SEQUENCE,seq); return;
         }
         memcpy(control+(unsigned)seq*4U,data,4); fragment++;
+        /* Idle timeout must not erase a partially received control message
+         * on the next poll after a long quiet period. */
+        last_activity=now;
         if((unsigned)fragment*4U==length) {assembling=0; execute(cmd); last_activity=now;}
         return;
     }
@@ -256,6 +259,7 @@ void vega_can_poll(void)
 #endif
     if(HAL_GetTick()-last_activity>30000) {
         unlocked=false; active=false; verified=false; finished=false; assembling=0;
+        last_activity=HAL_GetTick();
     }
     /* Budget avoids starving USB/LCD when normal bus traffic is present. */
     for(unsigned budget=0;budget<3 && HAL_FDCAN_GetRxFifoFillLevel(&can,FDCAN_RX_FIFO0);budget++) {
