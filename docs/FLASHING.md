@@ -29,6 +29,16 @@ megszakításos teszt még nincs. Az ID=1 privát konfiguráció és a jelenlegi
 CAN apphoz tartozó metaadat helyben előkészítve, gitignore alatt.
 Első bootloader-telepítés külön felhasználói jóváhagyásra vár.
 
+A felhasználó későbbi külön jóváhagyásával az első közös bootloader+app
+telepítés megtörtént ST-Linken, minden írás verify-ja sikeres. Előtte teljes
+mentés: `C:/Users/User/Kijelzo-backups/can-20261208-112608/flash.bin`.
+Privát ID/kulcs külön helyi mentése: `Kijelzo-backups/can-device-1-20261208/`.
+CAN scan/status/version tényleges válasz: display=1, mode=application,
+app_valid=1, failed_boots=0, image_size=21920, version=0x00010000, last_error=0.
+ST-Link mailbox olvasható; OPTR továbbra is FFEFF8AA, Option Bytes nem változott.
+A fizikai LCD-képre még felhasználói visszaigazolás kell. A teljes CAN update
+és megszakításos helyreállítási teszt még hátravan.
+
 ## Jelenlegi állapot, 2026-12-07
 
 - Helyi projekt: `C:\Users\User\Kijelzo`.
