@@ -7,6 +7,7 @@
 #include "boat_demo.h"
 #ifdef VEGA_CAN_APPLICATION
 #include "vega.h"
+#include "nmea_display.h"
 #endif
 
 SPI_HandleTypeDef hspi1;
@@ -167,7 +168,12 @@ int main(void)
     test_stage = 1;
     check(sharp_init());         /* All Clear, then DISP HIGH. */
 
+#ifdef VEGA_CAN_APPLICATION
+    nmea_display_init();
+    check(nmea_display_poll());
+#else
     check(boat_demo_show());
+#endif
     test_stage = 18; /* Static sailing dashboard, demonstration values. */
     test_line = 0;
     usb_auto_running = 0;
@@ -181,6 +187,7 @@ int main(void)
 #ifdef VEGA_CAN_APPLICATION
         IWDG->KR=0xAAAAU; /* Bootloader-started watchdog, about 32 s nominal. */
         vega_can_poll();
+        check(nmea_display_poll());
         if(!healthy && HAL_GetTick()-healthy_after>=5000) {
             vega_app_healthy(); healthy=true;
         }

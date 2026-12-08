@@ -155,7 +155,7 @@ static void format_fixed(char *output, int32_t value, unsigned decimals)
     *output = '\0';
 }
 
-static void wind_dial(int32_t angle)
+static void wind_dial(int32_t angle,bool valid)
 {
     static const int8_t outer_x[12] = {0,27,47,54,47,27,0,-27,-47,-54,-47,-27};
     static const int8_t outer_y[12] = {-54,-47,-27,0,27,47,54,47,27,0,-27,-47};
@@ -168,6 +168,8 @@ static void wind_dial(int32_t angle)
     text(86, 33, "0", 1);
     line(88,82,78,113); line(78,113,98,113); line(98,113,88,82);
     line(88,87,88,108);
+
+    if(!valid) {text(70,160,"--",3);text(145,174,"DEG",1);return;}
 
     /* Positive AWA is starboard. Arrow points inward from the wind source. */
     float radians = (float)angle * (3.14159265358979323846f / 180.0f);
@@ -193,34 +195,41 @@ static void wind_dial(int32_t angle)
     text(145, 174, "DEG", 1);
 }
 
-static HAL_StatusTypeDef render(const BoatDemoData *data)
+static HAL_StatusTypeDef render(const BoatDemoData *data,uint32_t valid,bool live,uint8_t cog_reference)
 {
     char value[16];
     memset(boat_pixels, 0xFF, sizeof boat_pixels);
     line(0,0,319,0); line(319,0,319,239);
     line(319,239,0,239); line(0,239,0,0);
     text(9,6,"VITORLAS",2);
-    text(264,6,"DEMO",2);
+    text(264,6,live?"N2K":"DEMO",2);
+    if(live && !valid) text(197,10,"NO DATA",1);
     line(0,25,319,25);
     line(180,26,180,184);
-    wind_dial(data->awa_degrees);
+    wind_dial(data->awa_degrees,(valid&1U)!=0);
 
     text(192,33,"AWS",2);
     format_fixed(value, (int32_t)data->aws_tenths, 1);
+    if(!(valid&(1U<<1))) strcpy(value,"--");
     text(191,53,value,4);
     text(294,74,"KN",1);
     line(181,91,319,91);
     text(192,98,"TWS",2);
     format_fixed(value, (int32_t)data->tws_tenths, 1);
+    if(!(valid&(1U<<2))) strcpy(value,"--");
     text(193,119,value,3);
     text(287,132,"KN",1);
     line(181,149,319,149);
-    char waypoint[] = "WP00";
-    waypoint[2] = (char)('0' + data->waypoint / 10U);
-    waypoint[3] = (char)('0' + data->waypoint % 10U);
+    char waypoint[16]="WP";
+    if(valid&(1U<<7)) {
+        if(!live && data->waypoint<10U) {waypoint[2]='0';format_unsigned(waypoint+3,data->waypoint);}
+        else format_unsigned(waypoint+2,data->waypoint);
+    }
+    else strcpy(waypoint+2,"--");
     text(192,156,waypoint,1);
     text(192,171,"DST",1);
     format_fixed(value, (int32_t)data->distance_tenths, 1);
+    if(!(valid&(1U<<6))) strcpy(value,"--");
     text(216,171,value,1);
     text(252,171,"NM",1);
 
@@ -228,12 +237,15 @@ static HAL_StatusTypeDef render(const BoatDemoData *data)
     line(106,185,106,239); line(213,185,213,239);
     text(9,193,"SOG",1);
     format_fixed(value, (int32_t)data->sog_tenths, 1);
+    if(!(valid&(1U<<3))) strcpy(value,"--");
     text(9,207,value,3); text(80,222,"KN",1);
-    text(115,193,"COG",1);
+    text(115,193,live?(cog_reference?"COG M":"COG T"):"COG",1);
     format_unsigned(value, data->cog_degrees);
+    if(!(valid&(1U<<4))) strcpy(value,"--");
     text(115,207,value,3); text(185,222,"DEG",1);
     text(222,193,"XTE",1);
     format_fixed(value, data->xte_hundredths, 2);
+    if(!(valid&(1U<<5))) strcpy(value,"--");
     text(221,207,value,strlen(value) > 4U ? 2U : 3U);
     text(299,222,"NM",1);
 
@@ -246,13 +258,22 @@ static HAL_StatusTypeDef render(const BoatDemoData *data)
 
 HAL_StatusTypeDef boat_demo_show(void)
 {
-    return render(&applied_data);
+    return render(&applied_data,255,false,0);
 }
 
 HAL_StatusTypeDef boat_demo_set_data(const BoatDemoData *data)
 {
     if (!boat_demo_data_valid(data)) return HAL_ERROR;
-    HAL_StatusTypeDef status = render(data);
+    HAL_StatusTypeDef status = render(data,255,false,0);
     if (status == HAL_OK) applied_data = *data;
+    return status;
+}
+
+HAL_StatusTypeDef boat_demo_show_live(const BoatDemoData *data,uint32_t valid,uint8_t cog_reference)
+{
+    /* Values and validity come from the bounded NMEA decoder. The waypoint
+     * number is a full 32-bit identifier, not truncated to the demo's 1..99. */
+    HAL_StatusTypeDef status=render(data,valid,true,cog_reference);
+    if(status==HAL_OK) applied_data=*data;
     return status;
 }

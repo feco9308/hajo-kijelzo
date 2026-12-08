@@ -264,7 +264,7 @@ def parser():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--backend', choices=['pcan', 'socketcan'], default='pcan')
     p.add_argument('--channel', default=None)
-    p.add_argument('--bitrate', type=int, default=500000)
+    p.add_argument('--bitrate', type=int, default=250000)
     p.add_argument('--display', type=int, default=1)
     p.add_argument('--firmware', type=Path)
     p.add_argument('--key', type=Path)
@@ -288,8 +288,8 @@ def main(argv=None):
     try:
         if not 1 <= args.display <= 63 or not 0.05 <= args.timeout <= 60 or not 0 <= args.retries <= 10:
             raise FlashError('Invalid display, timeout or retry count', 2)
-        if args.bitrate != 500000:
-            raise FlashError('This firmware is built for 500000 bit/s; change both ends together', 2)
+        if args.bitrate != 250000:
+            raise FlashError('This firmware is built for 250000 bit/s; change both ends together', 2)
         if args.provision:
             if not args.firmware:
                 raise FlashError('--provision requires --firmware', 2)

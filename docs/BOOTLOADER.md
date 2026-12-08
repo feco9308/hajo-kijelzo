@@ -1,5 +1,9 @@
 # STM32G431CBU6 CAN bootloader
 
+Jelenlegi buszsebesség **250 kbit/s**, NMEA vevő alkalmazással. A bootloader
+továbbra is a saját hitelesített frissítési protokollt kezeli; NMEA PGN-eket
+nem dekódol. [NMEA-vétel](NMEA2000.md).
+
 Fejlesztőág: `feat/can-bootloader`. Valós CAN/boot/app/update és megszakított
 átvitel utáni resetes helyreállítás tesztelve; eredmények: [FLASHING.md](FLASHING.md).
 Fizikai tápkimaradás a CAN DATA fázisban és utána teljes CAN-es helyreállítás

@@ -27,7 +27,7 @@ def command_for(action, backend, channel, display, firmware, key):
     if python.name.lower() == 'pythonw.exe':
         python = python.with_name('python.exe')
     cmd = [str(python), '-u', str(ROOT / 'tools/vega_flash.py'), '--backend', backend,
-           '--channel', channel.strip(), '--bitrate', '500000', '--display', str(node)]
+           '--channel', channel.strip(), '--bitrate', '250000', '--display', str(node)]
     if action == 'update':
         import vega_flash
         image_path, key_path = Path(firmware), Path(key)
@@ -72,7 +72,7 @@ class Flasher(ttk.Frame):
         self.columnconfigure(0, weight=1)
         self.rowconfigure(5, weight=1)
         ttk.Label(self, text='VEGA / CAN FELTÖLTŐ', font=('Segoe UI', 19, 'bold')).grid(row=0, column=0, sticky='w')
-        ttk.Label(self, text='PCAN-USB és SocketCAN  •  500 kbit/s  •  hitelesített alkalmazásfrissítés').grid(row=1, column=0, sticky='w', pady=(3, 14))
+        ttk.Label(self, text='PCAN-USB és SocketCAN  •  250 kbit/s  •  hitelesített alkalmazásfrissítés').grid(row=1, column=0, sticky='w', pady=(3, 14))
 
         settings = ttk.LabelFrame(self, text='Kapcsolat és fájlok', padding=12)
         settings.grid(row=2, column=0, sticky='ew')

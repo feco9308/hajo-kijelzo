@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('status','data','clear','white','black','pattern','invert','checkerboard','boat','on','off','stop')]
+    [ValidateSet('status','nmea','data','clear','white','black','pattern','invert','checkerboard','boat','on','off','stop')]
     [string]$Command = 'status',
     [hashtable]$DemoData,
     [ValidateSet('build-st','build-can')][string]$BuildDirectory='build-st'
@@ -74,6 +74,18 @@ try {
     try { $lockTaken = $mutex.WaitOne(15000) }
     catch [System.Threading.AbandonedMutexException] { $lockTaken = $true }
     if (!$lockTaken) { throw 'Another ST-LINK command is still running.' }
+    if($Command -eq 'nmea') {
+        $symbolNmea=$symbols | Select-String '^([0-9a-fA-F]+)\s+\w\s+nmea_debug$'
+        if(!$symbolNmea) {throw 'No NMEA decoder in this ELF; select -BuildDirectory build-can'}
+        $address=[Convert]::ToUInt32($symbolNmea.Matches[0].Groups[1].Value,16)
+        $w=@(Read-Words $address 13)
+        [pscustomobject]@{
+            ValidMask=('0x{0:X2}' -f $w[8]); Frames=$w[9]; Messages=$w[10]; Rejected=$w[11]; LastPgn=$w[12]
+            Awa=(Signed $w[0]); Aws=([decimal]$w[1]/10); Tws=([decimal]$w[2]/10)
+            Sog=([decimal]$w[3]/10); Cog=$w[4]; Xte=([decimal](Signed $w[5])/100)
+            Distance=([decimal]$w[6]/10); Waypoint=$w[7]
+        }; return
+    }
     $before = Read-Mailbox
     if ($Command -eq 'status') { $before; return }
     if ($before.request -ne 0) { throw 'An SWD command is pending; CPU must be running.' }

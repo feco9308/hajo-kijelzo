@@ -1,5 +1,11 @@
 # Hajókijelző
 
+**NMEA 2000 vétel:** a jelenlegi CAN-es változat 250 kbit/s-on fogadja a szél,
+COG/SOG, XTE és fast-packet navigációs adatokat. Verzió `0x00010002`.
+[PGN-ek, működés és tesztelés](docs/NMEA2000.md). Az alábbi demóleírás az
+eredeti önálló buildre vonatkozik; a CAN build N2K módban, hiányzó adatnál
+„--” jelzéssel indul.
+
 STM32G431CBU6 alapú vitorlás műszerfal Sharp LS044Q7DH01 320×240
 monokróm Memory LCD kijelzőhöz. A működő önálló kijelzőprogram ága a `main`.
 Induláskor a szél- és navigációs műszerfal jelenik meg DEMO jelöléssel.

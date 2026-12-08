@@ -18,3 +18,5 @@ BoatDemoData boat_demo_get_data(void);
 bool boat_demo_data_valid(const BoatDemoData *data);
 HAL_StatusTypeDef boat_demo_set_data(const BoatDemoData *data);
 HAL_StatusTypeDef boat_demo_show(void);
+/* Bit mask follows BoatDemoData field order; absent/stale values render '--'. */
+HAL_StatusTypeDef boat_demo_show_live(const BoatDemoData *data,uint32_t valid,uint8_t cog_reference);

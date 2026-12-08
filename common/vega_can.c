@@ -3,6 +3,13 @@
 #include <string.h>
 #ifdef VEGA_CAN_APPLICATION
 #include "boat_demo.h"
+#include "nmea_display.h"
+typedef struct {uint32_t id,tick;uint8_t data[8];} NmeaFrame;
+static NmeaFrame nmea_queue[64];
+static volatile uint32_t nmea_head,nmea_tail;
+static NmeaFrame control_queue[32];
+static volatile uint32_t control_head,control_tail;
+volatile uint32_t nmea_rx_dropped;
 static BoatDemoData instrument_data;
 static uint8_t instrument_cycle,instrument_mask;
 static uint32_t instrument_started;
@@ -25,6 +32,43 @@ static void instrument_frame(const uint8_t data[8])
  * One updater owns a node at a time. Every frame is exactly eight bytes:
  * protocol=1, opcode, fragment/sequence LE16, four payload bytes. */
 static FDCAN_HandleTypeDef can;
+#ifdef VEGA_CAN_APPLICATION
+void FDCAN1_IT0_IRQHandler(void) {HAL_FDCAN_IRQHandler(&can);}
+void HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef *h,uint32_t flags)
+{
+    if(h->Instance!=FDCAN1) return;
+    if(flags&FDCAN_IT_RX_FIFO0_MESSAGE_LOST) nmea_rx_dropped++;
+    while(HAL_FDCAN_GetRxFifoFillLevel(h,FDCAN_RX_FIFO0)) {
+        FDCAN_RxHeaderTypeDef rx; uint8_t bytes[64];
+        if(HAL_FDCAN_GetRxMessage(h,FDCAN_RX_FIFO0,&rx,bytes)!=HAL_OK) break;
+        if(rx.IdType!=FDCAN_STANDARD_ID || rx.RxFrameType!=FDCAN_DATA_FRAME ||
+           rx.FDFormat!=FDCAN_CLASSIC_CAN || rx.DataLength!=FDCAN_DLC_BYTES_8) continue;
+        uint32_t next=(control_head+1U)&31U;
+        if(next==control_tail) {nmea_rx_dropped++;continue;}
+        control_queue[control_head].id=rx.Identifier;
+        control_queue[control_head].tick=HAL_GetTick();
+        memcpy(control_queue[control_head].data,bytes,8);
+        __DMB(); control_head=next;
+    }
+}
+void HAL_FDCAN_RxFifo1Callback(FDCAN_HandleTypeDef *h,uint32_t flags)
+{
+    if(h->Instance!=FDCAN1) return;
+    if(flags&FDCAN_IT_RX_FIFO1_MESSAGE_LOST) nmea_rx_dropped++;
+    while(HAL_FDCAN_GetRxFifoFillLevel(h,FDCAN_RX_FIFO1)) {
+        FDCAN_RxHeaderTypeDef rx; uint8_t bytes[64];
+        if(HAL_FDCAN_GetRxMessage(h,FDCAN_RX_FIFO1,&rx,bytes)!=HAL_OK) break;
+        if(rx.IdType!=FDCAN_EXTENDED_ID || rx.RxFrameType!=FDCAN_DATA_FRAME ||
+           rx.FDFormat!=FDCAN_CLASSIC_CAN || rx.DataLength!=FDCAN_DLC_BYTES_8) continue;
+        uint32_t next=(nmea_head+1U)&63U;
+        if(next==nmea_tail) {nmea_rx_dropped++;continue;}
+        nmea_queue[nmea_head].id=rx.Identifier;
+        nmea_queue[nmea_head].tick=HAL_GetTick();
+        memcpy(nmea_queue[nmea_head].data,bytes,8);
+        __DMB(); nmea_head=next;
+    }
+}
+#endif
 static RNG_HandleTypeDef rng;
 static const VegaConfig *config=(const VegaConfig *)VEGA_CONFIG_BASE;
 static bool is_boot,ready,hold,unlocked,active,verified,finished,nonce_valid;
@@ -215,19 +259,35 @@ bool vega_can_init(bool bootloader)
     can.Init.FrameFormat=FDCAN_FRAME_CLASSIC; can.Init.Mode=FDCAN_MODE_NORMAL;
     /* No endless retransmit on absent bus; stop-and-wait retries are host controlled. */
     can.Init.AutoRetransmission=DISABLE; can.Init.TransmitPause=DISABLE; can.Init.ProtocolException=DISABLE;
-    /* 16 MHz / (2 * (1+13+2)) = 500 kbit/s, sample point 87.5%. */
-    can.Init.NominalPrescaler=2; can.Init.NominalSyncJumpWidth=2;
+    /* 16 MHz / (4 * (1+13+2)) = 250 kbit/s, sample point 87.5%. */
+    can.Init.NominalPrescaler=4; can.Init.NominalSyncJumpWidth=2;
     can.Init.NominalTimeSeg1=13; can.Init.NominalTimeSeg2=2;
     can.Init.DataPrescaler=1; can.Init.DataSyncJumpWidth=1;
     can.Init.DataTimeSeg1=1; can.Init.DataTimeSeg2=1;
     can.Init.StdFiltersNbr=2; can.Init.ExtFiltersNbr=0; can.Init.TxFifoQueueMode=FDCAN_TX_FIFO_OPERATION;
+#ifdef VEGA_CAN_APPLICATION
+    can.Init.ExtFiltersNbr=4;
+#endif
     if(HAL_FDCAN_Init(&can)!=HAL_OK) return false;
     FDCAN_FilterTypeDef f={0}; f.IdType=FDCAN_STANDARD_ID; f.FilterIndex=0;
     f.FilterType=FDCAN_FILTER_DUAL; f.FilterConfig=FDCAN_FILTER_TO_RXFIFO0;
     f.FilterID1=0x600U; f.FilterID2=0x600U+node;
     if(HAL_FDCAN_ConfigFilter(&can,&f)!=HAL_OK) return false;
     f.FilterIndex=1; f.FilterID1=0x400U+node; f.FilterID2=0x400U+node;
-    if(HAL_FDCAN_ConfigFilter(&can,&f)!=HAL_OK ||
+    if(HAL_FDCAN_ConfigFilter(&can,&f)!=HAL_OK) return false;
+#ifdef VEGA_CAN_APPLICATION
+    const uint32_t pgns[4]={130306U,129026U,129283U,129284U};
+    f.IdType=FDCAN_EXTENDED_ID; f.FilterType=FDCAN_FILTER_MASK; f.FilterConfig=FDCAN_FILTER_TO_RXFIFO1;
+    for(unsigned i=0;i<4;i++) {
+        f.FilterIndex=i; f.FilterID1=pgns[i]<<8; f.FilterID2=0x03FFFF00U;
+        if(HAL_FDCAN_ConfigFilter(&can,&f)!=HAL_OK) return false;
+    }
+    nmea_head=0; nmea_tail=0; control_head=0; control_tail=0;
+    HAL_NVIC_SetPriority(FDCAN1_IT0_IRQn,3,0); HAL_NVIC_EnableIRQ(FDCAN1_IT0_IRQn);
+    if(HAL_FDCAN_ActivateNotification(&can,FDCAN_IT_RX_FIFO1_NEW_MESSAGE|FDCAN_IT_RX_FIFO1_MESSAGE_LOST|
+        FDCAN_IT_RX_FIFO0_NEW_MESSAGE|FDCAN_IT_RX_FIFO0_MESSAGE_LOST,0)!=HAL_OK) return false;
+#endif
+    if(
        HAL_FDCAN_ConfigGlobalFilter(&can,FDCAN_REJECT,FDCAN_REJECT,FDCAN_REJECT_REMOTE,FDCAN_REJECT_REMOTE)!=HAL_OK ||
        HAL_FDCAN_Start(&can)!=HAL_OK) return false;
     g.Pin=GPIO_PIN_12; HAL_GPIO_Init(GPIOA,&g);
@@ -239,6 +299,13 @@ bool vega_can_init(bool bootloader)
 void vega_can_poll(void)
 {
     if(!ready) return;
+#ifdef VEGA_CAN_APPLICATION
+    for(unsigned budget=0;budget<64 && nmea_tail!=nmea_head;budget++) {
+        __DMB(); NmeaFrame frame=nmea_queue[nmea_tail];
+        __DMB(); nmea_tail=(nmea_tail+1U)&63U;
+        nmea_receive(&nmea_debug,frame.id,frame.data,frame.tick);
+    }
+#endif
 #ifdef VEGA_CAN_DIAGNOSTIC
     /* Standalone physical test heartbeat, never part of production firmware.
      * ID 0x681, 01 21 counterLE16 43 41 4E 21 (ASCII CAN!). */
@@ -262,22 +329,33 @@ void vega_can_poll(void)
         last_activity=HAL_GetTick();
     }
     /* Budget avoids starving USB/LCD when normal bus traffic is present. */
-    for(unsigned budget=0;budget<3 && HAL_FDCAN_GetRxFifoFillLevel(&can,FDCAN_RX_FIFO0);budget++) {
+    for(unsigned budget=0;budget<32;budget++) {
+#ifdef VEGA_CAN_APPLICATION
+        if(control_tail==control_head) break;
+        __DMB(); NmeaFrame frame=control_queue[control_tail];
+        __DMB(); control_tail=(control_tail+1U)&31U;
+        uint32_t identifier=frame.id;
+        uint8_t data[8]; memcpy(data,frame.data,8);
+        if(data[0]!=1) continue;
+#else
+        if(!HAL_FDCAN_GetRxFifoFillLevel(&can,FDCAN_RX_FIFO0)) break;
         FDCAN_RxHeaderTypeDef h; uint8_t data[64];
         if(HAL_FDCAN_GetRxMessage(&can,FDCAN_RX_FIFO0,&h,data)!=HAL_OK) return;
         if(h.IdType!=FDCAN_STANDARD_ID || h.RxFrameType!=FDCAN_DATA_FRAME ||
            h.FDFormat!=FDCAN_CLASSIC_CAN || h.DataLength!=FDCAN_DLC_BYTES_8 || data[0]!=1) continue;
-#ifdef VEGA_CAN_APPLICATION
-        if(h.Identifier==0x400U+node) {instrument_frame(data); continue;}
+        uint32_t identifier=h.Identifier;
 #endif
-        if(h.Identifier==0x600U) {
+#ifdef VEGA_CAN_APPLICATION
+        if(identifier==0x400U+node) {instrument_frame(data); continue;}
+#endif
+        if(identifier==0x600U) {
             /* Broadcast is read-only and rate limited. */
             if(data[1]!=V_DISCOVERY || HAL_GetTick()-last_discovery<100) continue;
             last_discovery=HAL_GetTick();
             /* Spread simultaneous replies from up to 63 displays so the
              * three-entry TX FIFO is not held behind many higher-priority IDs. */
             HAL_Delay((uint32_t)node*2U);
-        } else if(h.Identifier!=0x600U+node) continue;
+        } else if(identifier!=0x600U+node) continue;
 #ifdef VEGA_CAN_DIAGNOSTIC
         /* Physical-layer probe: nonce-independent four-byte echo, no updater. */
         if(data[1]==0x20U) send_frame(0x20U,(uint16_t)data[2]|((uint16_t)data[3]<<8),data+4);

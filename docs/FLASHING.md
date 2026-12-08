@@ -1,5 +1,17 @@
 # Fordítás, telepítés és valódi CAN-tesztek
 
+## Aktuális NMEA-változat — 2026-12-08
+
+Az alkalmazás jelenlegi verziója `0x00010002`, 26464 bájt; a bootloader és az
+app egységesen **250 kbit/s** sebességen fut. A PCAN/SocketCAN feltöltő és a
+grafikus felület is erre állt át. A korábbi 500 kbit/s-os tesztek lent
+történeti eredmények. Részletek, PGN-ek és az NMEA vétel tényleges próbái:
+[NMEA2000.md](NMEA2000.md).
+Átállás előtti teljes mentés: `Kijelzo-backups/can-20261208-114549/flash.bin`.
+Firmware és bootloader 250-es telepítése ST-Linken történt; az új alkalmazás
+utána teljes CAN-es frissítéssel is visszaellenőrizve. A kijelzett NMEA
+tesztadatokat a felhasználó megerősítette. Élő hajóhálózati próba még nincs.
+
 ## Igazolt aktuális állapot — 2026-12-08
 
 Telepítve: PA11/RX, PA12/TX, ID 1, alkalmazás `0x00010001`, 21932 bájt.
@@ -124,7 +136,7 @@ py -3.14 -m venv .venv
 ```
 
 [python-can PCAN dokumentáció](https://python-can.readthedocs.io/en/stable/interfaces/pcan.html).
-A csatorna alapértéke PCAN_USBBUS1, az STM32 firmware jelenleg 500000 bit/s.
+A csatorna alapértéke PCAN_USBBUS1, az STM32 firmware jelenleg 250000 bit/s.
 A host más bitrate-ot elutasít; módosításkor az STM32 bitidőt is át kell számolni.
 A relatív timestamp/hiányzó `uptime` figyelmeztetés nem átviteli hiba;
 a protokoll saját monotonic időt használ.
@@ -188,7 +200,7 @@ a kezdőcíme és vektortáblája. Az uploader feltöltés előtt elutasítja.
 Normál fejlesztésben növeljük a verziót; a post-update ellenőrzés a képből
 kiolvasott verziót várja. A verzió azonossága nem fizikai LCD-ellenőrzés.
 Ha `-Version` nincs megadva, a buildscript megőrzi a CMake-ben legutóbb
-kiválasztott verziót; friss konfigurálásnál az alapérték 0x00010000.
+kiválasztott verziót; friss konfigurálásnál az alapérték 0x00010002.
 
 ## 1. Valódi fizikai CAN-echo
 
@@ -266,7 +278,7 @@ Mindig a ténylegesen feltöltött firmware-rel egyező ELF-et válasszuk.
 .venv\Scripts\python.exe tools/vega_flash.py --backend pcan --channel PCAN_USBBUS1 --scan
 .venv\Scripts\python.exe tools/vega_flash.py --backend pcan --channel PCAN_USBBUS1 --display 1 --status
 .venv\Scripts\python.exe tools/vega_flash.py --backend pcan --channel PCAN_USBBUS1 --display 1 --version
-.venv\Scripts\python.exe tools/vega_flash.py --backend pcan --channel PCAN_USBBUS1 --bitrate 500000 --display 1 --key provisioning/display-1/device.json --firmware build-can/sharp_lcd.bin
+.venv\Scripts\python.exe tools/vega_flash.py --backend pcan --channel PCAN_USBBUS1 --bitrate 250000 --display 1 --key provisioning/display-1/device.json --firmware build-can/sharp_lcd.bin
 ```
 
 Folyamat: status/verzió → hitelesített ENTER → bootloader megvárása → új
@@ -299,13 +311,13 @@ külön üzembe helyezendő. Példa, meglévő `can0` esetén:
 
 ```bash
 sudo ip link set can0 down
-sudo ip link set can0 type can bitrate 500000 restart-ms 100
+sudo ip link set can0 type can bitrate 250000 restart-ms 100
 sudo ip link set can0 up
 ip -details -statistics link show can0
 python3 -m venv .venv
 .venv/bin/python -m pip install -r tools/requirements.txt
 .venv/bin/python tools/vega_flash.py --backend socketcan --channel can0 --scan
-.venv/bin/python tools/vega_flash.py --backend socketcan --channel can0 --bitrate 500000 --display 1 --key provisioning/display-1/device.json --firmware build-can/sharp_lcd.bin
+.venv/bin/python tools/vega_flash.py --backend socketcan --channel can0 --bitrate 250000 --display 1 --key provisioning/display-1/device.json --firmware build-can/sharp_lcd.bin
 ```
 
 A Python program nem hív `ip link`-et és nem állítja át a SocketCAN bitrate-ot.

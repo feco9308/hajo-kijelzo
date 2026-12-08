@@ -1,7 +1,7 @@
 param(
     [ValidateSet('scan','status','version','update','diagnose','probe')][string]$Action='status',
     [ValidateSet('pcan','socketcan')][string]$Backend='pcan',
-    [string]$Channel='', [int]$Bitrate=500000, [int]$Display=1,
+    [string]$Channel='', [int]$Bitrate=250000, [int]$Display=1,
     [string]$Key='provisioning/display-1/device.json'
 )
 $ErrorActionPreference='Stop'
